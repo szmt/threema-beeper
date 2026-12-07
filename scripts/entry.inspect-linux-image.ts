@@ -44,7 +44,7 @@ const matrixArtifact = matrixArtifacts.find(item => item.architecture === (proce
 assert.equal(matrixArtifact.origin, 'local-source-build');
 assert.equal(hash(artifacts[2]), matrixArtifact.sha256, 'Matrix source-built addon hash mismatch');
 assert(!existsSync('.artifacts'), 'Duplicate staging artifacts remain');
-assert.equal(JSON.parse(readFileSync('node_modules/tar/package.json')).version, '7.5.21');
+assert.equal(JSON.parse(readFileSync('node_modules/tar/package.json')).version, '8.0.2');
 assert(Array.isArray(manifest.buildOnlyPackagePaths));
 for (const path of manifest.buildOnlyPackagePaths) {
     assert(!existsSync(path), 'Build-only dependency remains: ' + path);
