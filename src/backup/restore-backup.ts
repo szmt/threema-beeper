@@ -1,8 +1,8 @@
 
+import * as fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {constants, createReadStream} from 'node:fs';
-import * as fs from 'node:fs/promises';
 import {chmod, link, lstat, mkdir, open, readFile, realpath, rm} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import {list, extract} from 'tar';
@@ -43,9 +43,10 @@ export async function restoreBackup(
         let invalid = false,
             total = 0;
         await list({
+            fs,
             file: archive,
             strict: true,
-            onReadEntry(entry) {
+            onEntry(entry) {
                 const path =
                     entry.type === 'Directory' ? entry.path.replace(/\/$/, '') : entry.path;
                 const fold = path.normalize('NFC').toLowerCase();
@@ -57,7 +58,7 @@ export async function restoreBackup(
                     folded.has(fold) ||
                     !Number.isSafeInteger(entry.size) ||
                     entry.size < 0 ||
-                    entry.size >= 1_000_000 ||
+                    entries.size >= 1_000_000 ||
                     total > 100 * 1024 ** 3 ||
                     (path === 'manifest.json' && entry.size > 16 * 1024 ** 2)
                 )
