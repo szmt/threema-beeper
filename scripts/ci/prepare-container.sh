@@ -5,9 +5,11 @@ arch="${1:?Usage: prepare-container.sh amd64|arm64}"
 case "$arch:$(uname -m)" in amd64:x86_64|arm64:aarch64) ;; *) echo 'Use a native Linux runner for the requested architecture' >&2; exit 1;; esac
 test ! -e .local/linux-ci-context
 
+node scripts/entry.prepare-upstream.ts
+python3 scripts/ci/refresh-security-pins.py
+pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm --dir native/runtime-dependencies install --frozen-lockfile --ignore-scripts
-node scripts/entry.prepare-upstream.ts
 desktop=.local/sources/threema-desktop
 matrix=.local/sources/matrix-appservice-bridge
 cp integrations/matrix/pnpm-lock.yaml "$matrix/pnpm-lock.yaml"
@@ -22,6 +24,7 @@ for required in \
 do
     test -e "$matrix/node_modules/$required"
 done
+(cd "$desktop" && pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts --config.engine-strict=false)
 (cd "$desktop" && pnpm install --frozen-lockfile --ignore-scripts --config.engine-strict=false)
 node scripts/entry.prepare-matrix-native.ts
 node scripts/entry.prepare-matrix-framework.ts
