@@ -28,7 +28,12 @@ done
 (cd "$desktop" && pnpm install --frozen-lockfile --ignore-scripts --config.engine-strict=false)
 node scripts/entry.prepare-matrix-native.ts
 node scripts/entry.prepare-matrix-framework.ts
-node scripts/entry.build-native.ts
+# Use headers bundled with the exact Node executable installed by setup-node.
+# Avoid node-gyp's legacy streaming tar extraction API.
+node_root="$(dirname "$(dirname "$(realpath "$(command -v node)")")")"
+test -f "$node_root/include/node/node.h"
+test -f "$node_root/include/node/config.gypi"
+npm_config_nodedir="$node_root" node scripts/entry.build-native.ts
 node scripts/entry.prepare-codec.ts
 node scripts/entry.audit-ffmpeg-cenc.ts
 node --test tests/entry.ffmpeg-cenc-audit.ts
