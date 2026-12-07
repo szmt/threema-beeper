@@ -1,3 +1,5 @@
+
+import * as fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, readFile, realpath, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -9,7 +11,7 @@ import {captureSnapshot} from '../src/backup/snapshot.ts';
 import {encryptArchive} from '../src/backup/archive-crypto.ts';
 import {restoreBackup} from '../src/backup/restore-backup.ts';
 import {parseServiceConfig} from '../src/service/config.ts';
-import {list} from '../node_modules/tar/dist/esm/index.js';
+import {list} from 'tar';
 
 // Explicit old installation, retained outside the runtime package, supplies the
 // previous writer. Only synthetic data is archived; no live installation is read.
@@ -63,7 +65,7 @@ await test('new parser rejects a bounded archive exceeding its default decompres
         await writeFile(join(root, 'zeros'), Buffer.alloc(4 * 1024 * 1024));
         const file = join(root, 'compressed.tar.gz');
         await legacy.create({cwd: root, file, gzip: true, portable: true, noMtime: true}, ['zeros']);
-        await assert.rejects(list({file, strict: true}), /max decompression ratio exceeded/);
+        await assert.rejects(list({fs, file, strict: true}), /max decompression ratio exceeded/);
     } finally {
         await rm(root, {recursive: true, force: true});
     }
