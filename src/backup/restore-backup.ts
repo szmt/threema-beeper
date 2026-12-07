@@ -1,3 +1,4 @@
+
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {constants, createReadStream} from 'node:fs';
@@ -32,7 +33,7 @@ export async function restoreBackup(
         (await realpath(parent)) !== parent
     )
         throw new Error('Restore requires private owned parent');
-    await mkdir(destination, {mode: 0o700}); // Atomic reservation: never replace an existing path.
+    await mkdir(destination, {mode: 0o700});
     try {
         const archive = join(destination, '.authenticated.tar');
         await decryptArchive(source, archive, key);
@@ -55,7 +56,7 @@ export async function restoreBackup(
                     folded.has(fold) ||
                     !Number.isSafeInteger(entry.size) ||
                     entry.size < 0 ||
-                    entries.size >= 1_000_000 ||
+                    entry.size >= 1_000_000 ||
                     total > 100 * 1024 ** 3 ||
                     (path === 'manifest.json' && entry.size > 16 * 1024 ** 2)
                 )
@@ -82,7 +83,7 @@ export async function restoreBackup(
             cwd: state,
             strict: true,
             preservePaths: false,
-            noChmod: true,
+            chmod: false,
             noMtime: true,
         });
         const manifest = JSON.parse(await readFile(join(state, 'manifest.json'), 'utf8'));
@@ -135,6 +136,7 @@ export async function restoreBackup(
         for (const [path, entry] of entries)
             if (entry.type === 'Directory') await chmod(join(state, path), 0o700);
         await chmod(join(state, 'manifest.json'), 0o600);
+
         // Persist file contents and final modes before any completion marker is visible.
         const synchronize = async (path: string) => {
             const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
