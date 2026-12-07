@@ -1,7 +1,9 @@
+
+import * as fs from 'node:fs/promises';
 import {lstat, mkdtemp, realpath, rm} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import {Readable} from 'node:stream';
-import {create} from '../../node_modules/tar/dist/esm/index.js';
+import {create} from 'tar';
 import {captureSnapshot} from './snapshot.ts';
 import {encryptArchive} from './archive-crypto.ts';
 import type {ServiceConfig} from '../service/config.ts';
@@ -25,14 +27,16 @@ export async function createBackup(
     try {
         const snapshot = join(staging, 'snapshot');
         await captureSnapshot(config, snapshot);
-        const archive = create({cwd: snapshot, portable: true, noMtime: true, strict: true}, [
+        const archive = create({fs, cwd: snapshot, portable: true, noMtime: true, strict: true}, [
             'manifest.json',
             'profile',
             'bridge',
             'secrets',
         ]);
         await encryptArchive(
-            Readable.from(archive as unknown as AsyncIterable<Buffer>),
+            Readable.from((async function* () {
+                for await (const chunk of archive as unknown as AsyncIterable<Uint8Array>) yield Buffer.from(chunk);
+            })()),
             destination,
             backupKey,
         );
