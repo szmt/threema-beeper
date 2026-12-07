@@ -155,7 +155,7 @@ function stage(filename: string): void {
     }
 }
 mkdirSync(destination, {recursive: true});
-for (const name of ['better-sqlcipher', 'argon2', 'mediabunny', 'emojibase-data']) {
+for (const name of ['better-sqlcipher', 'argon2', 'mediabunny', 'emojibase-data', 'qrcode']) {
     const filename = locate(name, desktop);
     assert(filename);
     stage(filename);
