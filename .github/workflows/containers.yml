@@ -24,8 +24,6 @@ jobs:
         include:
           - runner: ubuntu-24.04
             arch: amd64
-          - runner: ubuntu-24.04-arm
-            arch: arm64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 330
     permissions:
@@ -67,8 +65,22 @@ jobs:
               core.exportVariable(name, value);
             }
             core.exportVariable('ACTIONS_CACHE_SERVICE_V2', 'true');
+      - name: Install YAML parser for dependency refresh
+        run: python3 -c "import yaml" || sudo apt-get install -y python3-yaml
       - name: Prepare pinned dependencies and clean build context
         run: bash scripts/ci/prepare-container.sh '${{ matrix.arch }}'
+      - name: Upload regenerated dependency pins
+        uses: actions/upload-artifact@v7
+        with:
+          name: regenerated-dependency-pins
+          path: |
+            package.json
+            pnpm-lock.yaml
+            native/bbctl/dependencies.json
+            native/bbctl/dependencies.patch
+            .local/sources/threema-desktop/pnpm-workspace.yaml
+            .local/sources/threema-desktop/pnpm-lock.yaml
+          include-hidden-files: true
       - name: Resolve image name
         id: names
         run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
@@ -140,7 +152,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/setup-buildx-action@v4
-      - name: Publish and verify multi-platform manifest
+      - name: Publish and verify AMD64 manifest
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -156,10 +168,9 @@ jobs:
             [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)*$ ]]
             tags+=(--tag "$image:${version//+/_}")
           fi
-          docker buildx imagetools create "${tags[@]}" "$image:sha-${GITHUB_SHA}-amd64" "$image:sha-${GITHUB_SHA}-arm64"
+          docker buildx imagetools create "${tags[@]}" "$image:sha-${GITHUB_SHA}-amd64"
           docker buildx imagetools inspect "$image:sha-${GITHUB_SHA}" | tee manifest.txt
           grep -q 'Platform:.*linux/amd64' manifest.txt
-          grep -q 'Platform:.*linux/arm64' manifest.txt
       - uses: actions/upload-artifact@v7
         if: always()
         with:
