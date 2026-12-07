@@ -16,10 +16,10 @@ import {list} from '../node_modules/tar/dist/esm/index.js';
 assert.equal(process.argv.length, 3, 'Provide the retained tar 7.5.16 package directory');
 const oldPackage = resolve(process.argv[2]!);
 assert.equal(JSON.parse(await readFile(join(oldPackage, 'package.json'), 'utf8')).version, '7.5.16');
-assert.equal(JSON.parse(await readFile('node_modules/tar/package.json', 'utf8')).version, '7.5.21');
+assert.equal(JSON.parse(await readFile('node_modules/tar/package.json', 'utf8')).version, '8.0.2');
 const legacy = await import(pathToFileURL(join(oldPackage, 'dist/esm/index.js')).href);
 
-await test('7.5.21 restores an encrypted backup written by 7.5.16', async () => {
+await test('8.0.2 restores an encrypted backup written by 7.5.16', async () => {
     const root = await mkdtemp(join(await realpath(tmpdir()), 'tar-compat-'));
     try {
         const config = parseServiceConfig(await readFile('config.example.yaml', 'utf8'));
