@@ -64,4 +64,6 @@ docker buildx build --platform "linux/$arch" --target artifact \
   --output "type=local,dest=.local/matrix-native-build-$arch" .local/matrix-native-source-context
 node scripts/entry.audit-matrix-build.ts .local/matrix-native-source-context \
   ".local/matrix-native-build-$arch" "$arch" > ".local/matrix-native-build-$arch/build-coverage.json"
+
+node scripts/entry.build-setup-ui.ts
 node scripts/entry.stage-linux-native.ts .local/linux-ci-context "$arch"
