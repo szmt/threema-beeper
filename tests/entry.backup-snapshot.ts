@@ -1,3 +1,5 @@
+
+import * as fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createHash, randomBytes} from 'node:crypto';
 import {createBackup} from '../src/backup/create-backup.ts';
@@ -5,7 +7,7 @@ import {decryptArchive, encryptArchive} from '../src/backup/archive-crypto.ts';
 import {Readable} from 'node:stream';
 import {restoreBackup} from '../src/backup/restore-backup.ts';
 import {verifyRestoreWorkspace} from '../src/backup/verify-workspace.ts';
-import {list, create} from '../node_modules/tar/dist/esm/index.js';
+import {list, create} from 'tar';
 import {existsSync} from 'node:fs';
 import {mkdtemp, realpath, mkdir, writeFile, readFile, rm, symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -65,8 +67,9 @@ await test('snapshot holds live locks, captures one private set, hashes large fi
             await decryptArchive(backup, join(root, 'archive.tar'), key);
             const entries: string[] = [];
             await list({
+                fs,
                 file: join(root, 'archive.tar'),
-                onReadEntry: (entry) => {
+                onEntry: (entry) => {
                     entries.push(entry.path);
                 },
             });
@@ -107,14 +110,17 @@ await test('snapshot holds live locks, captures one private set, hashes large fi
             assert(!existsSync(join(root, 'wrong-restore')));
             const state = join(restored, 'state');
             const pack = async (name: string) => {
-                const archive = create({cwd: state, portable: true}, [
+                const archive = create({fs, cwd: state, portable: true}, [
                     'manifest.json',
                     'profile',
                     'bridge',
                     'secrets',
                 ]);
                 await encryptArchive(
-                    Readable.from(archive as unknown as AsyncIterable<Buffer>),
+                    Readable.from((async function* () {
+                        for await (const chunk of archive as unknown as AsyncIterable<Uint8Array>)
+                            yield Buffer.from(chunk);
+                    })()),
                     join(root, name),
                     key,
                 );
