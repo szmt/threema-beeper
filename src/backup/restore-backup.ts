@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {constants, createReadStream} from 'node:fs';
+import * as fs from 'node:fs/promises';
 import {chmod, link, lstat, mkdir, open, readFile, realpath, rm} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
-import {list, extract} from '../../node_modules/tar/dist/esm/index.js';
+import {list, extract} from 'tar';
 import {decryptArchive} from './archive-crypto.ts';
 import {backupCompatibility} from './compatibility.ts';
 
@@ -79,6 +80,7 @@ export async function restoreBackup(
         const state = join(destination, 'state');
         await mkdir(state, {mode: 0o700});
         await extract({
+            fs,
             file: archive,
             cwd: state,
             strict: true,
