@@ -1,3 +1,4 @@
+
 import {Transform, type Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {prepareGeneratedAttachment} from './generated-attachment.ts';
@@ -26,6 +27,8 @@ export async function prepareRetainedImageBundle(
     type Thumbnail = Awaited<ReturnType<typeof prepareStaticImage>>;
     let image: Awaited<ReturnType<typeof prepareGeneratedAttachment<Main>>> | undefined;
     let thumbnail: Awaited<ReturnType<typeof prepareGeneratedAttachment<Thumbnail>>> | undefined;
+    let stage = 'configuration validation';
+
     const dispose = async () => {
         const results = await Promise.allSettled([
             image?.attachment.dispose(),
@@ -34,6 +37,7 @@ export async function prepareRetainedImageBundle(
         if (results.some((result) => result.status === 'rejected'))
             throw new Error('Retained image cleanup failed');
     };
+
     try {
         if (
             !['image/gif', 'image/webp'].includes(mimeType) ||
@@ -45,6 +49,9 @@ export async function prepareRetainedImageBundle(
             options.maximumThumbnailBytes > options.maximumOutputBytes
         )
             throw new Error('Invalid retained image configuration');
+
+        stage = 'image header inspection';
+
         const header = Buffer.alloc(mimeType === 'image/gif' ? 10 : 65536);
         let length = 0,
             bytes = 0;
@@ -57,9 +64,15 @@ export async function prepareRetainedImageBundle(
                 callback(null, chunk);
             },
         });
+
+        stage = 'retained image attachment preparation';
+
         image = await prepareGeneratedAttachment(
             async (output): Promise<Main> => {
                 await pipeline(source, inspect, output, {signal: options.signal});
+
+                stage = 'retained image dimension validation';
+
                 let width: number, height: number;
                 if (mimeType === 'image/gif') {
                     const signature = header.toString('ascii', 0, 6);
@@ -86,6 +99,8 @@ export async function prepareRetainedImageBundle(
                 mimeType,
                 signal: options.signal,
                 verifyMime: async (prefix) => {
+                    stage = 'retained image MIME verification';
+
                     if (
                         mimeType === 'image/gif' &&
                         !['GIF87a', 'GIF89a'].includes(prefix.toString('ascii', 0, 6))
@@ -100,6 +115,9 @@ export async function prepareRetainedImageBundle(
                 },
             },
         );
+
+        stage = 'thumbnail attachment preparation';
+
         thumbnail = await prepareGeneratedAttachment(
             (output) => {
                 const limits = {
@@ -109,6 +127,11 @@ export async function prepareRetainedImageBundle(
                     maximumInputBytes: image!.metadata.bytes,
                     maximumOutputBytes: options.maximumThumbnailBytes,
                 };
+
+                stage = mimeType === 'image/webp'
+                    ? 'WebP thumbnail decoding'
+                    : 'GIF thumbnail decoding';
+
                 return mimeType === 'image/webp'
                     ? prepareWebpThumbnail(image!.attachment.stream(), output, {
                           ...limits,
@@ -127,6 +150,8 @@ export async function prepareRetainedImageBundle(
                 mimeType: 'image/jpeg',
                 signal: options.signal,
                 verifyMime: async (prefix) => {
+                    stage = 'JPEG thumbnail MIME verification';
+
                     if (
                         prefix.length < 3 ||
                         prefix.readUInt16BE(0) !== 0xffd8 ||
@@ -136,11 +161,28 @@ export async function prepareRetainedImageBundle(
                 },
             },
         );
+
+        stage = 'final abort check';
+
         options.signal?.throwIfAborted();
         return {image, thumbnail, dispose};
-    } catch {
-        await dispose();
-        throw new Error('Retained image preparation failed');
+    } catch (error) {
+        try {
+            await dispose();
+        } catch (cleanupError) {
+            throw new Error('Retained image cleanup failed', {
+                cause: new AggregateError(
+                    [error, cleanupError],
+                    `Failure during ${stage}`,
+                ),
+            });
+        }
+
+        throw new Error('Retained image preparation failed', {
+            cause: new Error(`Failed during ${stage} (${mimeType})`, {
+                cause: error,
+            }),
+        });
     } finally {
         source.destroy();
     }
