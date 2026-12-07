@@ -453,6 +453,8 @@ for (const path of [
     'src/matrix/portal-store.ts',
     'src/matrix/transaction-inbox.ts',
     'src/matrix/transaction-worker.ts',
+    '.local/sources/threema-desktop/apps/desktop/src/app/ui/linking/emoji-list.ts',
+    '.local/setup-ui/setup.js',
     'deploy/docker/Dockerfile.native',
 ]) {
     mkdirSync(dirname(join(destination, path)), {recursive: true});
