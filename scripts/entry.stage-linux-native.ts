@@ -265,7 +265,7 @@ for (const architecture of ['arm64', 'amd64']) {
 }
 const tar = locate('tar', join(root, 'package.json'));
 assert(tar);
-assert.equal(JSON.parse(readFileSync(tar, 'utf8')).version, '7.5.21', 'Install pinned root dependencies with pnpm install --frozen-lockfile');
+assert.equal(JSON.parse(readFileSync(tar, 'utf8')).version, '8.0.2', 'Install pinned root dependencies with pnpm install --frozen-lockfile');
 stage(tar);
 linkDependency('tar', join(root, 'package.json'), tar);
 const runtimePackages = new Set(packages.map((entry) => entry.path));
