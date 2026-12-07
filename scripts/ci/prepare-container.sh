@@ -1,3 +1,4 @@
+
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -9,6 +10,7 @@ node scripts/entry.prepare-upstream.ts
 python3 scripts/ci/refresh-security-pins.py
 pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
 pnpm install --frozen-lockfile --ignore-scripts
+node --test tests/entry.tar-long-path.ts
 pnpm --dir native/runtime-dependencies install --frozen-lockfile --ignore-scripts
 desktop=.local/sources/threema-desktop
 matrix=.local/sources/matrix-appservice-bridge
