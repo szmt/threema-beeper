@@ -1,3 +1,5 @@
+
+import * as fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {mkdtemp, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -8,7 +10,9 @@ import {test} from 'node:test';
 // An optional retained installation permits reproducing the pre-fix crash in
 // a separate test process. Default execution always exercises the shipped tar.
 const packagePath = resolve(process.argv[2] ?? 'node_modules/tar');
-const {Header, list} = await import(pathToFileURL(join(packagePath, 'dist/esm/index.js')).href);
+const {Header, list} = process.argv[2]
+    ? await import(pathToFileURL(join(packagePath, 'dist/esm/index.js')).href)
+    : await import('tar');
 
 await test('asynchronous member selection tolerates a 12,000-segment GNU long path', async () => {
     const root = await mkdtemp(join(tmpdir(), 'tar-long-path-'));
@@ -30,10 +34,10 @@ await test('asynchronous member selection tolerates a 12,000-segment GNU long pa
         const file = join(root, 'long-path.tar');
         await writeFile(file, bytes);
         const all: string[] = [];
-        await list({file, strict: true, onReadEntry: (entry: {path: string}) => all.push(entry.path)});
+        await list({fs, file, strict: true, onReadEntry: (entry: {path: string}) => all.push(entry.path)});
         assert.deepEqual(all, [longPath, 'selected'], 'Verify the long-path record really decoded');
         const selected: string[] = [];
-        await list({file, strict: true, onReadEntry: (entry: {path: string}) => selected.push(entry.path)}, ['selected']);
+        await list({fs, file, strict: true, onReadEntry: (entry: {path: string}) => selected.push(entry.path)}, ['selected']);
         assert.deepEqual(selected, ['selected']);
     } finally {
         await rm(root, {recursive: true, force: true});
