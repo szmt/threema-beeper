@@ -235,9 +235,7 @@ export async function startService(
                 ready: () => current.status.state === 'running' && session.ready(),
                 delivered: (id: string) => Boolean(portalStore.operation(id)?.event),
                 authorize: async () => {
-                    if (!session.joinOwnerRoom) throw new Error('Management automatic join unavailable');
                     const room = await managementRoom.ensure();
-                    await session.joinOwnerRoom(room);
                     await managementRoom.authorize(room);
                     await session.registerManagementRoom(room, config.owner);
                     return room;
@@ -267,8 +265,6 @@ export async function startService(
                 doctor: () => localDoctor(config),
                 version: sourceVersion,
                 registerRoom: async room => {
-                    if (!session.joinOwnerRoom) throw new Error('Management automatic join unavailable');
-                    await session.joinOwnerRoom(room);
                     await session.registerManagementRoom(room, config.owner);
                 },
             });
