@@ -45,6 +45,9 @@ try {
                 data_dir: data,
                 password_file: join(data, 'secrets', 'threema-profile'),
                 wasm_file: wasm,
+                features: {
+                    media: true,
+                },
                 matrix: {
                     domain: values.domain ?? values.owner.slice(values.owner.indexOf(':') + 1),
                     homeserver: values.homeserver,
