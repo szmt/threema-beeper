@@ -131,3 +131,23 @@ Check the running service with `pnpm run status /absolute/path/bridge.yaml`.
 A healthy response reports `bridge: running` and `threema: connected`; this is a
 connection check, not proof of message delivery. For continuous operation, follow
 [Docker deployment](LINUX-DEPLOYMENT.md), including backup and monitoring setup.
+
+## Media support
+
+Newly generated configurations enable media support by default.
+
+The Docker image includes the required media executables. No additional installation or executable path configuration is necessary.
+
+For existing installations, enable media support under the `bridge` section of `bridge.yaml`:
+
+```yaml
+bridge:
+  features:
+    media: true
+```
+
+Merge these settings into the existing configuration rather than replacing it.
+
+Native installations require the appropriate media executables and may require custom executable paths.
+
+To disable media support, set `features.media` to `false` and restart the bridge.
